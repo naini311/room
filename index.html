@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>방</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;500;700&family=Gothic+A1:wght@500;700&display=swap">
+<style>
+:root{--wall:#d9a91c;--red:#e3170a;--dark:#17130a;color-scheme:dark;}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--dark);color:#fff;font:500 15px/1.35 Archivo,"Gothic A1",sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button,a,label{cursor:pointer}
+button{border:0;background:none;padding:0;text-align:left}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+p{margin:0}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+canvas#c.on{cursor:pointer}
+/* 로딩 화면 */
+#intro{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;padding-top:70vh;transition:opacity .7s}
+#intro.out{opacity:0;background:#000;pointer-events:none}
+#load{font:300 clamp(12px,1.6vw,20px)/1.1 Archivo,"Helvetica Neue","Gothic A1",sans-serif;letter-spacing:-.03em;text-align:center;padding:0 16px}
+#bar{width:min(356px,62vw);height:5px;border-radius:3px;background:#ffffff2e;margin-top:23px;overflow:hidden}
+#bar i{display:block;height:100%;width:100%;background:#fff;border-radius:3px;transform:translateX(-100%)}
+/* 버튼 */
+.btn{background:#000;color:#fff;padding:0 14px;min-height:40px;display:inline-flex;align-items:center;white-space:nowrap}
+.btn{border:1px solid #ffffff80}
+.btn:hover{background:#fff;color:#000}
+#say{position:fixed;left:50%;bottom:7vh;transform:translateX(-50%);z-index:3;width:max-content;max-width:calc(100vw - 32px);font-size:clamp(18px,2.6vw,30px);line-height:1.25;text-align:center;}
+/* 물건 설명 */
+#info{position:fixed;left:50%;bottom:2.4vh;transform:translateX(-50%);z-index:3;width:min(460px,calc(100vw - 24px));min-height:65px;padding:14px 34px 16px;background:#000;text-align:center;display:flex;flex-direction:column;justify-content:center}
+#info b[hidden]+p{font-size:16px}
+#info b{display:block;font-weight:300;font-size:22px;letter-spacing:-.02em;line-height:1.2;margin-bottom:9px}
+#info b:has(+p[hidden]){margin-bottom:0} #info p{font-size:13px}
+#info a{position:absolute;right:8px;bottom:5px;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff;font-size:10px;text-decoration:none}
+#info button{position:absolute;right:0;top:0;width:32px;height:30px;text-align:center;font-size:13px;font-weight:300}
+/* 왼쪽 목록 (설명 박스와 같은 스타일) */
+#panel{position:fixed;z-index:4;left:14px;top:14px;bottom:14px;width:356px;padding:0 14px 20px;overflow:auto;background:#000;scrollbar-width:none;text-align:center}
+#head{position:sticky;top:0;z-index:1;margin:0 -14px 14px;padding:18px 34px 14px;background:#000}
+#head b{display:block;font-weight:300;font-size:22px;letter-spacing:-.02em;line-height:1.2}
+#head p{font-size:13px;margin-top:9px}
+#head button{position:absolute;right:0;top:0;width:36px;height:34px;text-align:center;font-size:13px;font-weight:300}
+.card{display:block;width:100%;margin-bottom:30px;font-size:13px;text-align:center;overflow-wrap:anywhere}
+.card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin-bottom:9px}
+.lps .card img{aspect-ratio:1}
+.card:hover img,.card.on img{outline:4px solid #fff;outline-offset:-4px}
+.card.on::after{content:" ●";color:#ff3b2b}
+.row{justify-content:center;display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.note{font-size:13px;font-weight:500;opacity:.85;margin:0 0 14px}
+::placeholder{color:#ffffffa6;opacity:1}
+/* 방명록: 아래쪽 창 (위 = 남긴 글, 아래 = 쓰는 칸). 책은 창 위로 보여요 */
+#panel.book{inset:auto 0 14px;margin:0 auto;width:min(860px,calc(100vw - 28px));height:fit-content;max-height:min(420px,50vh);padding:0 20px 20px;overflow:hidden;display:flex;flex-direction:column}
+.book #head{margin:0 -20px}
+#msgs{flex:0 1 auto;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#ffffff66 transparent;margin-bottom:20px}
+.msg{display:flex;justify-content:space-between;align-items:baseline;gap:6px 24px;padding:12px 16px;border:1px solid #ffffff59;text-align:left;font-size:15px;overflow-wrap:anywhere}
+.msg+.msg{margin-top:8px}
+.msg span{min-width:0}
+.msg b{font-weight:700}
+.msg time{flex:none;font-size:13px;opacity:.7;font-variant-numeric:tabular-nums}
+.empty{padding:22px 0;border:1px solid #ffffff59;font-size:14px}
+#write{flex:none;display:grid;grid-template-columns:200px 1fr auto;gap:8px}
+#write input{min-width:0;width:100%;height:46px;border:1px solid #ffffff59;border-radius:0;background:#000;padding:0 14px;font-size:16px}
+#write input:focus{outline:0;border-color:#fff}
+#write .btn{min-height:46px;padding:0 20px;border-color:#ffffff59}
+#write .note{grid-column:1/-1;margin:4px 0 0}
+#write .note:empty{display:none}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.btn:focus-within{outline:3px solid #fff}
+.sr:not(:focus-within){position:fixed;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sr:focus-within{position:fixed;z-index:6;top:14px;left:14px;display:flex;gap:8px}
+/* 유튜브 플레이어 (오른쪽 위). 유튜브 규정상 200x200보다 작게 하거나 숨기면 안 돼요 */
+#yt{position:fixed;z-index:4;right:14px;top:14px;width:200px;background:#000}
+#yt p{padding:9px 36px 8px 12px;font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#yt button{position:absolute;right:0;top:0;width:36px;height:31px;text-align:center;font-size:13px;font-weight:300}
+#yt>div{height:200px}
+#yt iframe{display:block;width:100%;height:100%;border:0}
+@media(min-width:701px){#panel:not(.book):not([hidden])~#yt{top:auto;bottom:14px}}   /* 왼쪽에 목록이 열려 있을 땐 안 겹치게 오른쪽 아래로 */
+@media(max-width:700px){#yt{right:12px;top:12px}
+#panel{left:12px;right:12px;top:auto;bottom:12px;width:auto;height:43vh}.lps,.works{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.card{margin-bottom:22px}
+#panel.book{inset:auto 12px 12px;margin:0;width:auto;height:fit-content;max-height:56vh;padding:0 14px 14px}.book #head{margin:0 -14px}.msg{flex-direction:column;padding:13px 14px}.msg time{font-size:12px}#write{grid-template-columns:1fr auto}#write input+input{grid-column:1/-1;grid-row:2}#msgs{margin-bottom:14px}}
+/* 영상 재생 바 */
+#player{position:fixed;z-index:4;left:calc(50% + 185px);bottom:14px;transform:translateX(-50%);width:min(520px,calc(100vw - 412px));height:44px;padding:0 16px 0 2px;background:#000;display:flex;align-items:center;gap:8px}
+#player button{flex:none;width:42px;height:44px;display:grid;place-items:center}#player svg{display:block;fill:#fff}
+#player input{flex:1;min-width:0;height:44px;margin:0;background:none;appearance:none;-webkit-appearance:none;cursor:pointer;--p:0%}
+#player input::-webkit-slider-runnable-track{height:3px;background:linear-gradient(90deg,#fff var(--p),#ffffff40 var(--p))}
+#player input::-moz-range-track{height:3px;background:linear-gradient(90deg,#fff var(--p),#ffffff40 var(--p))}
+#player input::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;margin-top:-4px;background:#fff;border-radius:0}
+#player input::-moz-range-thumb{width:11px;height:11px;border:0;background:#fff;border-radius:0}
+#player span{flex:none;margin-left:6px;font-size:12px;font-variant-numeric:tabular-nums}
+#pager{position:fixed;z-index:4;left:calc(50% + 185px);bottom:14px;transform:translateX(-50%);height:44px;background:#000;display:flex;align-items:center}
+#pager button{width:46px;height:44px;display:grid;place-items:center}#pager svg{display:block;fill:none;stroke:#fff;stroke-width:1.5}#pager span{min-width:48px;text-align:center;font-size:12px;font-variant-numeric:tabular-nums}
+@media(max-width:700px){#pager{left:50%;bottom:calc(43vh + 20px)}#pager span{font-size:11px}#player{left:12px;right:12px;width:auto;transform:none;bottom:calc(43vh + 20px)}#player span{font-size:11px}}
+/* 폰 글자 크기 */
+@media(max-width:700px){html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+#info{width:min(290px,calc(100vw - 64px));min-height:42px;padding:12px 36px}#info b{font-size:16px;margin-bottom:5px}#info p{font-size:12px}#info b[hidden]+p{font-size:13px}
+#head{padding:14px 34px 12px}#head b{font-size:17px}#head p{font-size:12px;margin-top:6px}
+.card{font-size:11px}.card img{margin-bottom:7px}.note{font-size:11px}.btn{font-size:13px}#say{font-size:14px}
+.msg{font-size:13px;padding:10px 12px;gap:4px}.msg time{font-size:10.5px}.empty{font-size:12px;padding:18px 0}
+#write input{height:42px;padding:0 12px}#write .btn{min-height:42px;padding:0 16px}#write ::placeholder{font-size:13px}   /* 입력칸 글자를 16px보다 줄이면 아이폰이 화면을 확대해서 안내 글자만 줄였어요 */
+#yt p{font-size:11px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>/* 숫자 주소(127.0.0.1)에서는 유튜브가 일부 노래를 막아서(오류 150) localhost로 바꿔 열어요. 배포한 주소에는 영향 없어요 */
+if(/^(127\.0\.0\.1|0\.0\.0\.0|\[::1?\])$/.test(location.hostname)) location.replace(location.href.replace(location.hostname,'localhost'));</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="3D 방"></canvas>
+<div id="intro">
+  <div id="load">LOADING...</div>
+  <div id="bar" role="progressbar" aria-label="로딩" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+</div>
+<!-- 화면에는 안 보이고, 키보드(Tab)와 스크린리더로만 쓰는 메뉴 -->
+<nav id="menu" class="sr" hidden aria-label="방 안 물건">
+  <button class="btn" data-go="turntable">LP</button><button class="btn" data-go="book">방명록</button><button class="btn" data-go="computer">작품</button><button class="btn" data-go="speaker">소리 켜고 끄기</button><button class="btn" data-go="lightdora">조명 바꾸기</button>
+</nav>
+<div id="say" role="status" hidden></div>
+<div id="info" role="status" hidden><button aria-label="닫기">X</button><b></b><p></p><a target="_blank" rel="noopener"></a></div>
+<aside id="panel" hidden></aside>
+<div id="player" hidden><button aria-label="일시정지"><svg width="14" height="14" viewBox="0 0 14 14"><path/></svg></button><input type="range" min="0" max="1" step="0.001" value="0" aria-label="재생 위치"><span>0:00 / 0:00</span></div>
+<div id="pager" hidden><button aria-label="이전 장"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M9 1 3 7l6 6"/></svg></button><span role="status"></span><button aria-label="다음 장"><svg width="14" height="14" viewBox="0 0 14 14"><path d="M5 1l6 6-6 6"/></svg></button></div>
+<section id="yt" hidden aria-label="음악 플레이어"><p></p><button aria-label="음악 끄기">X</button><div></div></section>
+
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+/* ───────────── 여기만 고치면 돼요 ───────────── */
+// yt: 유튜브 링크 (['링크1','링크2']처럼 쓰면 첫 번째가 안 될 때 두 번째로 넘어가요) / file: 직접 만든 곡의 경로 (예: 'music/song1.mp3', 넣으면 유튜브보다 먼저). 둘 다 비우면 임시 사운드가 나와요.
+const TRACKS = [
+  {title:'Big Fun',    by:'Towa Tei',      yt:'https://youtu.be/pNp6G8Opigc', file:'', bpm:112, root:57, kind:'house'},
+  {title:"Ronald's Rhythm",      by:'RJ Miller',     yt:'https://youtu.be/TsilkCLad94?si=YyJG1DfSm4gxx5V7', file:'', bpm:84,  root:52, kind:'slow'},
+  {title:'명상의 힘',             by:'치유 명상',              yt:'https://youtu.be/O8o3qJGUtac', file:'', bpm:60,  root:50, kind:'drone'},
+  {title:'Soul Mining',          by:'The The',       yt:['https://youtu.be/sHcYn5JhArA','https://youtu.be/hhKcM-exR10'], file:'', bpm:104, root:55, kind:'wave'},
+  {title:'Transformed Collection',by:'Osamu Sato',   yt:'https://youtu.be/bEg0fL7jUpE', file:'', bpm:126, root:60, kind:'toy'},
+  {title:'Forever',          by:'Bassvictim',              yt:'https://youtu.be/SedSc6ZxJbU', file:'', bpm:140, root:45, kind:'bass'},
+];
+// 컴퓨터 화면에 나올 작품. 파일은 이 폴더에 넣고 경로를 적어요.
+// image: 목록 썸네일 겸 화면 이미지 / video: mp4를 넣으면 화면에서 재생 / link: 넣으면 화면을 눌렀을 때 새 탭으로 열려요
+// images: 이미지를 여러 장 넣으면 한 장씩 넘겨 봐요 (적은 순서대로) / bg: 이미지 옆 빈 곳 색 / color: 이미지가 없을 때 네모칸 색
+const WORKS = [
+  {title:'Crossed Legs (Data-Driven)', image:'works/work1.jpg', video:'works/work1.mp4', link:''},
+  {title:'Meteorite ET (Data-Driven)', image:'works/work2.jpg', video:'works/work2.mp4', link:''},
+  {title:'2026 Four Personas: Wear Log', image:'works/work3/thumb.jpg', video:'', link:'', bg:'#000',
+    images:['works/work3/1.jpg','works/work3/2.jpg','works/work3/3.jpg','works/work3/4.jpg','works/work3/5.jpg','works/work3/6.jpg']},
+  {title:'soon..', image:'', video:'', link:'', color:'#ffffff'},
+  {title:'soon..', image:'', video:'', link:'', color:'#ffffff'},
+  {title:'soon..', image:'', video:'', link:'', color:'#ffffff'},
+
+];
+// 로딩 화면을 최소 몇 초 보여줄지 (인터넷이 느리면 더 길어져요)
+const LOADING_SEC = 2;
+// 로딩 화면에서 박스와 글자 사이 간격 (px)
+const LOADING_GAP = {pc:40, mobile:30};
+const LOADING_SIZE = {pc:.60, mobile:.45};   // 로딩 박스 크기 (.82가 원래 크기. 작을수록 작아요)
+// 초록 캐릭터가 하는 말
+const LINES = ['안녕하세요.','방 안 물건들을 클릭해 보세요.','테이블 위 책을 누르면 방명록을 남길 수 있어요.','컴퓨터를 누르면?','lp를 누르면?','도라에몽 전등을 누르면?!','더 있어요','계속 눌러 보세요.','ㅎㅎㅎ','ㅎㅎㅎㅎ'];
+// 마우스를 올리면 얼마나 확대할지 (작을수록 더 크게)
+const INFO_ZOOM = 1.7;
+// 【호버】 마우스를 올렸을 때만 아래에 뜨는 글. 여기를 바꿔도 눌렀을 때 글은 안 바뀌어요. link에 주소를 넣으면 오른쪽 아래에 작게 떠요
+const INFO = {
+  boxface:  {text:'도라에몽',   link:''},
+  boxface2: {text:'심쿵키스',   link:''},
+  picture:  {text:'루주라주루',         link:''},
+  sofa:     {text:'등이 아플 것 같은 소파..',      link:''},
+  scroll:   {text:'쓴 것이 다하면 단 것이 온다.',   link:''},
+  character:{title:'',                 text:LINES,                         link:''},   // 제목 없이 위의 LINES만 하나씩 나와요
+  turntable:{text:'하룰라라 갈 수 있어',      link:''},
+  computer: {text:'mac 갖고싶다.', link:''},
+  book:     {text: 'Welcome',                  link:''},
+  photo:    {text:'어 왔어?',                        link:''},
+  ufo:      {text:'', link:''},   // 스피커 위 UFO. 비워두면 눌러서 돌기만 해요
+  ufo2:     {text:'', link:''},   // 벽 위쪽 UFO
+  ufo3:     {text:'', link:''},   // 벽 아래쪽 UFO
+  // LP (선반 윗줄 왼쪽부터 1, 2, 3 / 아랫줄 4, 5, 6)
+  lp1: {text:'sinnalsu isseo', link:''},
+  lp2: { text:'jonna joha', link:''},
+  lp3: {text:'neomu joha', link:''},
+  lp4: { text:'쏘울', link:''},
+  lp5: {text:'joha', link:''},
+  lp6: {text:'jinjja joha', link:''},
+};
+// 【클릭】 눌렀을 때 열리는 창의 제목과 설명. (LP 목록 글은 위의 TRACKS, 작품 목록 글은 위의 WORKS)
+const PANEL = {
+  turntable: {title:'Music', text:'하룰라라 갈 수 있어'},
+  computer: {title:'Computer', text:'Updating...'},
+  book: {title:'WELCOME', text:'  '},
+};
+// 물건을 눌렀을 때 나는 소리. sounds 폴더의 파일 이름이에요. 바꾸려면 같은 이름으로 덮어쓰거나 여기 경로를 고치면 돼요 (''면 소리 없음)
+const SOUNDS = {
+  boxface:'sounds/box.mp3', boxface2:'sounds/box2.mp3',      // 나무 상자 돌아가는 소리
+  scroll:'sounds/drop.mp3',                                  // 족자
+  photo:'sounds/frame.mp3', picture:'sounds/frame2.mp3',     // 액자 톡톡
+  character:'sounds/alien.mp3',                              // 외계인
+  lightdora:'sounds/lamp.mp3', speaker:'sounds/speaker.mp3', // 전등 스위치, 스피커 전원
+  sofa:'sounds/sofa.mp3', computer:'sounds/computer.mp3',    // 가죽 소파, 키보드와 컴퓨터 켜지는 소리
+  book:'sounds/book.mp3', notes:'sounds/notes.mp3', paste:'sounds/paste.mp3',   // 책 펼치기, 벽 메모, 메모 붙이기(테이프)
+  sleeve:'sounds/drop.mp3', needle:'sounds/drop.mp3',        // LP 선반 누르기, 노래 틀기 (둘이 같은 파일이면 한 번만 나요)
+  supreme:'sounds/punch.mp3', supreme2:'sounds/punch2.mp3',  // 샌드백 (번갈아 나요)
+  ufo:'sounds/box.mp3', ufo2:'sounds/box2.mp3', ufo3:'sounds/box2.mp3',   // UFO: 스피커 위, 벽 위쪽, 벽 아래쪽 (상자 소리랑 같아요)
+  work:'sounds/click.mp3',                                   // 컴퓨터에서 작품 고르기
+};
+const SOUND_VOLUME = 0.3;   // 물건 소리 크기 (0 ~ 1)
+// 방명록을 모두가 같이 보게 하려면 Supabase 값을 넣어요 (supabase.sql 참고).
+const SUPABASE_URL = 'https://mygeeurroxwtahabqvhy.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_F9vY4UweLfD8aY1nqVDLKg_OI6gh5My';
+/* ──────────────────────────────────────────── */
+
+const LM_SCALE = 8.0000;            // 라이트맵 밝기 범위
+const $ = id => document.getElementById(id);
+const el = (tag, props={}, ...kids) => { const e=Object.assign(document.createElement(tag),props); e.append(...kids); return e; };
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ── 장면 ── */
+const renderer = new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping = THREE.NoToneMapping;   // 블렌더 Standard와 같은 쨍한 색
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#17130a');
+const EYE = [-7,5.4,13.4];              // 내가 서 있는 자리 [좌우, 눈높이, 앞뒤]. 앞뒤 숫자가 클수록 뒤로 가요
+const START = {look:[-8.8,3.5,0], fov:76};   // 처음 바라보는 곳과 시야각
+const camera = new THREE.PerspectiveCamera(START.fov,1,.05,60);
+camera.position.set(...EYE); camera.rotation.order='YXZ';
+
+/* 물건마다: 바라볼 곳(look), 확대 정도(fov, 작을수록 크게 보임), 눌렀을 때 */
+const SPOT = {
+  turntable:{look:[-15.4,4.5,10.88],small:[-15,3.2,11.98],fov:38,go:()=>{sfx('sleeve');openMusic();}},
+  shelf:{look:[-15.4,4.5,10.88],fov:38,go:()=>{sfx('sleeve');openMusic();}},
+  book:{look:[-6.5,1.99,8.03],fov:29,go:()=>{sfx('book');openBook();}},
+  computer:{look:[-7.7,4.25,.08],fov:13.2,go:()=>{sfx('computer');openWorks();bootUp();}},
+  character:{go:talk},
+  boxface:{go:()=>spin('boxface',1)},
+  boxface2:{go:()=>spin('boxface2',-1)},
+  ufo:{go:()=>whirl('ufo')}, ufo2:{go:()=>whirl('ufo2')}, ufo3:{go:()=>whirl('ufo3')},
+  scroll:{go:()=>sfx('scroll')},
+  supreme:{go:()=>punch()},
+  sofa:{go:()=>sfx('sofa')},
+  photo:{go:()=>sfx('photo')},
+  picture:{go:()=>sfx('picture')},
+  speaker:{go:()=>sound()},                                    // 소리 끄기 / 켜기
+  lightdora:{go:()=>{disco=!disco;sfx('lightdora',disco?1.08:.92);}},      // 방 색 바꾸기
+  notes:{look:[1.7,5,7.05],near:58,fov:72,go:()=>{sfx('notes');openBook();}},
+};
+const desc = n => INFO[n==='notes'?'book':n];
+const has = n => !!(desc(n)?.title||desc(n)?.text);
+const alias = n => /^lp\d$/.test(n)?'shelf':n==='speaker2'?'speaker':n;
+const obj={}, mats=[];
+// 상자와 벽 메모: 구운 조명에 방에서 튕겨 나온 주황빛을 더해요. 숫자는 [빨강,초록,파랑], 클수록 방 빛에 많이 물들어요
+const BOUNCE=[.24,.095,.012];
+let lightTex; const inRoom=b=>{ b.lightMap=lightTex; b.lightMapIntensity=Math.PI*LM_SCALE; b.onBeforeCompile=s=>{ s.fragmentShader=s.fragmentShader.replace('reflectedLight.indirectDiffuse *= diffuseColor.rgb;',`reflectedLight.indirectDiffuse = max(reflectedLight.indirectDiffuse-vec3(.055),vec3(0.))+vec3(${BOUNCE.map(v=>v.toFixed(4))});\nreflectedLight.indirectDiffuse *= diffuseColor.rgb;`); }; return b; };
+// 상자를 돌려도 빛은 방에 붙어 있게: 90도 돌 때마다 면끼리 빛을 바꿔 줘요
+function relight(o){
+  const k=((Math.round(o.rotation.y/(Math.PI/2))%4)+4)%4; if(o.userData.k===k) return; o.userData.k=k;
+  const V=o.userData.verts??=(()=>{ const a=[]; o.updateMatrixWorld(true); const inv=o.matrixWorld.clone().invert(); o.traverse(m=>{ if(!m.isMesh) return; const M=inv.clone().multiply(m.matrixWorld), P=m.geometry.attributes.position, N=m.geometry.attributes.normal, U=m.geometry.attributes.uv1;
+    for(let i=0;i<P.count;i++) a.push({U,i,p:new THREE.Vector3().fromBufferAttribute(P,i).applyMatrix4(M),n:new THREE.Vector3().fromBufferAttribute(N,i).transformDirection(M),u:U.getX(i),v:U.getY(i)}); }); return a; })();
+  const Y=new THREE.Vector3(0,1,0);
+  for(const a of V){ const p=a.p.clone().applyAxisAngle(Y,k*Math.PI/2), n=a.n.clone().applyAxisAngle(Y,k*Math.PI/2); let best,d=1e9; for(const b of V){ const e=p.distanceToSquared(b.p)+40*(1-n.dot(b.n)); if(e<d){d=e;best=b;} } a.U.setXY(a.i,best.u,best.v); a.U.needsUpdate=true; }
+}
+let disc,label,disco=false,groove=0,grooveT=0,now=null,hover=null;
+const covers=[];
+
+/* 외계인만 비추는 조명 (방은 구운 조명을 써요). 위치는 블렌더 조명과 같아요 */
+scene.add(new THREE.AmbientLight(0xffffff,.06*Math.PI));
+for(const [p,c,i] of [
+  [[-13.25,2.84,10.83],[.47,.145,.0085],955],   // LP 옆 주황 조명
+  [[-7.27,11.28,-.76],[1,.99,.086],36],        // 도라에몽 전등
+  [[-.05,13.3,1],[1,.35,0],122],[[-.05,13.3,22.98],[1,.35,0],65],[[-6.4,12.1,24.2],[1,.35,0],36],
+  [[-12.4,10.1,15.4],[1,.94,.94],318],         // 가운데 천장 쪽 흰 조명
+  [[-15.9,.56,-.68],[1,.35,0],44],             // 외계인 뒤 구석 조명
+]){ const l=new THREE.PointLight(new THREE.Color(...c),i); l.position.set(...p); scene.add(l); }
+
+/* ── 불러오기 ── */
+let got=0; const TOTAL=4206748;
+async function grab(url){
+  if(location.protocol==='file:'){            // 더블클릭으로 연 경우
+    await (grab.once ??= new Promise((ok,no)=>document.head.append(el('script',{src:'room-data.js',onload:ok,onerror:no}))));
+    return Uint8Array.from(atob(window.ROOM_DATA[url]),c=>c.charCodeAt(0)).buffer;
+  }
+  const r=await fetch(url); if(!r.ok) throw Error(url+' '+r.status);
+  const rd=r.body.getReader(), parts=[];
+  for(;;){ const {done,value}=await rd.read(); if(done)break; parts.push(value); if(url!=='intro.glb') got+=value.length; }
+  return new Blob(parts).arrayBuffer();
+}
+async function boot(){
+  const [glb,lm]=await Promise.all([grab('room.glb'),grab('lightmap.webp')]);
+  const im=await createImageBitmap(new Blob([lm],{type:'image/webp'}));
+  const lt=new THREE.Texture(im); lt.colorSpace=THREE.SRGBColorSpace; lt.flipY=false; lt.channel=1; lt.generateMipmaps=false; lt.minFilter=THREE.LinearFilter; lt.needsUpdate=true; lightTex=lt;
+  const gltf=await new GLTFLoader().parseAsync(glb,'');
+  scene.add(gltf.scene); gltf.scene.updateMatrixWorld(true);
+  const aniso=renderer.capabilities.getMaxAnisotropy();
+  gltf.scene.children.slice().forEach(o=>{
+    obj[o.name]=o; o.userData.home=o.position.clone();
+    o.traverse(m=>{ if(!m.isMesh) return;
+      const s=m.material, b=o.name==='character'?new THREE.MeshLambertMaterial({map:s.map,color:s.map?0xffffff:s.color,side:THREE.DoubleSide}):new THREE.MeshBasicMaterial({map:s.map,color:s.map?0xffffff:s.color,lightMap:lt,lightMapIntensity:Math.PI*LM_SCALE,side:/^(wall|floor|roof)/.test(o.name)?THREE.FrontSide:THREE.DoubleSide});
+      if(s.transparent){ b.transparent=true; b.opacity=s.opacity; b.depthWrite=false; }                    // UFO 유리 뚜껑
+      if(/^boxface/.test(o.name)) inRoom(b);
+      if(b.map) b.map.anisotropy=aniso;
+      b.userData.base=b.color.clone(); m.material=b; mats.push(b); (o.userData.mats??=[]).push(b);
+    });
+  });
+  // 샌드백, 고리, 사슬을 하나로 묶어서 받침대에 매달기
+  bagRig=new THREE.Group(); bagRig.name='supreme'; bagRig.position.set(-13.2,11.73,22.305); scene.add(bagRig); bagRig.updateMatrixWorld(true); bagRig.userData.mats=[];
+  for(const n of ['bag','bagring1','bagring2','chain1','chain2']) if(obj[n]){ bagRig.userData.mats.push(...obj[n].userData.mats); bagRig.attach(obj[n]); delete obj[n]; }
+  obj.supreme=bagRig;
+  for(let i=1;i<=6;i++) covers.push(thumb(obj['lp'+i].userData.mats[0].map.image));
+  // 돌아가는 판
+  const g=new THREE.Group(); g.position.set(-14.955,2.975,12.251);
+  disc=new THREE.Mesh(new THREE.CircleGeometry(.8,64),new THREE.MeshBasicMaterial({map:vinyl(),color:0xffc060}));
+  label=new THREE.Mesh(new THREE.CircleGeometry(.28,48),new THREE.MeshBasicMaterial({color:0xffc060}));
+  label.position.z=.004; disc.add(label); disc.rotation.x=-Math.PI/2; g.add(disc); g.visible=false; scene.add(g); disc.userData.g=g;
+  for(const m of mats) if(m.map) renderer.initTexture(m.map);   // 들어가자마자 끊기지 않게 미리 올려두기
+  renderer.initTexture(lt); renderer.compile(scene,camera);
+  { const t=WORKS.map(w=>w.title).join(''); document.fonts.load('700 64px "Gothic A1"',t); document.fonts.load('700 64px Archivo',t); }
+  loadNotes(); ready=true;
+}
+boot().catch(e=>{console.error(e);$('load').textContent='방을 못 불러왔어요. 새로고침해 주세요.';$('bar').hidden=true;});
+
+/* ── 로딩 화면: 박스 얼굴이 돌고, 받은 만큼 막대가 차고, 다 차면 바로 들어가요 ── */
+let ready=false, entered=false, shownBar=0, began=0;
+const lobby=new THREE.Scene(), lens=new THREE.PerspectiveCamera(24,1,.1,100), boxes=[]; lobby.background=new THREE.Color('#000');
+{ lobby.add(new THREE.AmbientLight(0xffdca8,1.5)); const a=new THREE.DirectionalLight(0xfff0a0,2.4), b=new THREE.DirectionalLight(0xffa860,1.5); a.position.set(-6,3,3); b.position.set(3,2,6); lobby.add(a,b); }
+grab('intro.glb').then(b=>new GLTFLoader().parseAsync(b,'')).then(g=>{
+  g.scene.children.slice().forEach(o=>{ o.position.x=o.position.z=0; o.position.y-=3.22;
+    o.traverse(m=>{ if(m.isMesh) m.material=new THREE.MeshLambertMaterial({map:m.material.map,color:m.material.map?0xffffff:m.material.color}); });
+    lobby.add(o); boxes.push(o); });
+  if(boxes[0]) boxes.sort((a,b)=>b.position.y-a.position.y);
+}).catch(console.error);
+function loading(dt){
+  const goal=ready?1:Math.min(1,got/TOTAL)*.94;                 // 남은 6%는 받은 파일을 방으로 만드는 동안
+  began||=performance.now();
+  shownBar=Math.min(goal,(performance.now()-began)/1000/LOADING_SEC,shownBar+Math.max((goal-shownBar)*dt*7,dt*.25));
+  $('bar').firstChild.style.transform=`translateX(${(shownBar-1)*100}%)`; $('bar').setAttribute('aria-valuenow',Math.round(shownBar*100));
+  if(!calm) boxes.forEach((o,i)=>o.rotation.y+=dt*(i?-.9:.9));
+  // 박스 + 글자 + 막대를 한 덩어리로 보고 화면 한가운데에 놓기
+  const w=innerWidth,h=innerHeight, gap=w<=700?LOADING_GAP.mobile:LOADING_GAP.pc, size=Math.min(h*.48,w*.82)*(w<=700?LOADING_SIZE.mobile:LOADING_SIZE.pc)/.82;
+  const text=$('bar').getBoundingClientRect().bottom-$('load').getBoundingClientRect().top, top=(h-size-gap-text)/2;
+  $('intro').style.paddingTop=top+size+gap+'px';
+  const d=5.62/2/Math.tan(12*RAD)*h/size; lens.aspect=w/h; lens.position.set(0,d*.07,d); lens.lookAt(0,0,0); lens.setViewOffset(w,h,0,h/2-top-size/2,w,h);
+  renderer.render(lobby,lens);
+  if(ready&&shownBar>=.999) enter();
+}
+function enter(){ entered=true; bagShadow().catch(console.warn); $('intro').classList.add('out'); $('menu').hidden=false; setTimeout(()=>$('intro').hidden=true,750); }
+
+function thumb(img){const c=el('canvas',{width:512,height:512});c.getContext('2d').drawImage(img,0,0,512,512);return c;}
+function vinyl(){
+  const c=el('canvas',{width:1024,height:1024}),x=c.getContext('2d'); x.fillStyle='#0b0b0b';x.fillRect(0,0,1024,1024);
+  for(let r=190;r<505;r+=3){x.strokeStyle=`rgba(255,255,255,${.03+.05*((r*7)%5)/5})`;x.beginPath();x.arc(512,512,r,0,7);x.stroke();}
+  for(const a of [.6,.6+Math.PI]){const g=x.createConicGradient(a,512,512);g.addColorStop(0,'#fff0');g.addColorStop(.05,'#ffffff38');g.addColorStop(.1,'#fff0');x.fillStyle=g;x.fillRect(0,0,1024,1024);}
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+
+/* ── 둘러보기: 제자리에서 고개만 돌려요 ── */
+const RAD=Math.PI/180, clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const wide=f=>camera.aspect>=1?f:clamp(2*Math.atan(Math.tan(f*RAD/2)*Math.min(1.7,1/camera.aspect/1.15))/RAD,f,92);   // 세로 화면은 조금 넓게
+function aim([x,y,z]){ const dx=x-EYE[0],dy=y-EYE[1],dz=z-EYE[2]; return {yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(dy,Math.hypot(dx,dz))}; }
+const view={...aim(START.look),fov:START.fov}, goal={...view};   // view: 지금 / goal: 향하는 곳 (부드럽게 따라가요)
+const DRAG_SPEED=45; let speed=12, before=null, shift={x:0,y:0};   // DRAG_SPEED: 드래그할 때 화면이 손을 따라오는 속도 (클수록 바로 붙고, 작을수록 부드럽게 늦게 따라와요)
+function look(to,fov){ const a=to.yaw===undefined?aim(to):to; goal.yaw=view.yaw+Math.atan2(Math.sin(a.yaw-view.yaw),Math.cos(a.yaw-view.yaw)); goal.pitch=a.pitch; goal.fov=fov; speed=calm?1e3:4.5; }
+function go(name){
+  const s=SPOT[name]; if(!s) return;
+  if(s.look){ if(!now) before={yaw:goal.yaw,pitch:goal.pitch,fov:goal.fov}; closePanel(); now=name; look(innerWidth<=700&&s.small||s.look,s.fov); $('menu').hidden=true; }
+  s.go();
+}
+function home(){ now=null; $('info').hidden=true; clearTimeout(infoIn); rest=performance.now()+900; skip=focused; focused=pointed=facing=null; screenOff(); closePanel(); if(before) look(before,before.fov); before=null; $('menu').hidden=false; $('say').hidden=true; }
+addEventListener('keydown',e=>{if(e.key==='Escape'&&now)home();});
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+function size(){
+  const w=innerWidth,h=innerHeight; renderer.setSize(w,h,false); camera.aspect=w/h;
+  place();
+}
+function place(){ const w=innerWidth,h=innerHeight; if(shift.x||shift.y) camera.setViewOffset(w,h,shift.x*w,shift.y*h,w,h); else camera.clearViewOffset(); camera.fov=wide(view.fov); camera.updateProjectionMatrix(); }
+addEventListener('resize',size); size();
+
+/* ── 누르기 ── */
+const ray=new THREE.Raycaster(), v2=new THREE.Vector2();
+function pick(e){
+  v2.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2); ray.setFromCamera(v2,camera);
+  const h=ray.intersectObjects(scene.children,true).find(h=>{for(let o=h.object;o;o=o.parent)if(!o.visible)return false;return true;}); if(!h) return null;
+  let o=h.object; while(o.parent&&!obj[o.name]&&!o.userData.spot) o=o.parent;
+  const spot=o.userData.spot||alias(o.name); return SPOT[spot]||has(o.name)?{spot,name:o.name}:null;
+}
+let down=null, moved=0, pinch=0; const cv=renderer.domElement, touch=new Map();
+cv.addEventListener('pointerdown',e=>{ touch.set(e.pointerId,[e.clientX,e.clientY]); cv.setPointerCapture(e.pointerId); down=touch.size===1; moved=0; pinch=0; });
+cv.addEventListener('pointermove',e=>{
+  const p=touch.get(e.pointerId);
+  if(!p){ const h=pick(e); hover=h?.name; cv.classList.toggle('on',!!SPOT[h?.spot]); point(h?.name); return; }
+  const dx=e.clientX-p[0], dy=e.clientY-p[1]; p[0]=e.clientX; p[1]=e.clientY; moved+=Math.hypot(dx,dy); hover=null;
+  if(touch.size===2){ const [a,b]=[...touch.values()], d=Math.hypot(a[0]-b[0],a[1]-b[1]); if(pinch) zoom(pinch/d); pinch=d; down=null; return; }
+  const k=camera.fov*RAD/innerHeight*1.15; turnBy(dx*k,dy*k,DRAG_SPEED);      // 잡고 끄는 방향으로 방이 따라와요
+});
+function turnBy(x,y,s=12){ if(speed<12){Object.assign(goal,{yaw:view.yaw,pitch:view.pitch});} goal.yaw+=x; goal.pitch=clamp(goal.pitch+y,-1.35,1.35); speed=calm?1e3:s; }
+function zoom(k){ goal.fov=clamp(goal.fov*k,12,80); }
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(clamp(e.deltaY,-120,120)*.0012));},{passive:false});
+addEventListener('keydown',e=>{ const s={ArrowLeft:[.16,0],ArrowRight:[-.16,0],ArrowUp:[0,.12],ArrowDown:[0,-.12]}[e.key]; if(s&&!/INPUT|TEXTAREA/.test(e.target.tagName)&&$('intro').hidden){e.preventDefault(); paging()&&s[0]?flip(-Math.sign(s[0])):turnBy(...s);} });
+for(const t of ['pointercancel','lostpointercapture']) cv.addEventListener(t,e=>touch.delete(e.pointerId));
+cv.addEventListener('pointerleave',()=>{hover=null;point(null);});
+cv.addEventListener('pointerup',e=>{
+  touch.delete(e.pointerId); if(!down||moved>8) return; down=null;
+  const h=pick(e); if(!h||!$('panel').hidden&&$('panel').className==='book'){ if(now) home(); return; }      // 허공(방명록은 창 바깥 아무 데나)을 누르면 돌아가기
+  if(h.name!==focused){ clearTimeout(infoIn); info(h.name); }      // 누르면 기다리지 않고 바로
+  const m=/^lp(\d)$/.exec(h.name);
+  if(m){ go('turntable'); play(+m[1]-1); } else go(h.spot);
+});
+
+/* ── 물건 설명: 올리면 그 물건으로 살짝 확대되고, X나 빈 곳을 누르면 돌아가요 ── */
+let pointed=null, infoIn, rest=0, focused=null, skip=null, facing=null;
+function info(n){
+  const d=desc(n); if(!has(n)||(now&&now!=='info')) return;
+  const [x,b,p,a]=$('info').children; b.textContent=d.title; b.hidden=!d.title; p.textContent=d.text===LINES?nextLine():d.text; p.hidden=typeof d.text==='string'&&!d.text.trim(); opened=performance.now(); a.hidden=!d.link; a.href=d.link||'#'; a.textContent=d.link; $('info').hidden=false; $('say').hidden=true;
+  if(!now) before={yaw:goal.yaw,pitch:goal.pitch,fov:goal.fov};
+  now='info'; focused=n; $('menu').hidden=true;
+  const s=SPOT[alias(n)]; let at, fov;
+  if(n==='sofa'){ at=[EYE[0],1.3,15.1]; fov=60; }                             // 소파는 바로 뒤 발밑이라 정해진 자리를 봐요
+  else if(s?.look){ at=innerWidth<=700&&s.small||s.look; fov=s.near||s.fov*1.3; }          // LP, 턴테이블, 컴퓨터, 책
+  else{
+    const box=new THREE.Box3().setFromObject(obj[n]), c=box.getCenter(new THREE.Vector3()), r=box.getSize(new THREE.Vector3()).length()/2;
+    at=[c.x,c.y-r*.22,c.z]; fov=clamp(2*Math.atan(r/c.distanceTo(camera.position))/RAD*INFO_ZOOM,20,56);
+  }
+  if(String(at)!==String(facing)) rest=performance.now()+700;                 // 같은 자리(LP끼리)면 기다리지 않아요
+  facing=at; look(at,Math.min(before.fov,fov));
+}
+function point(n){
+  if(performance.now()<rest) return;                 // 화면이 움직이는 동안 스친 건 무시
+  if(n!==skip) skip=null;
+  if(n===pointed) return; pointed=n; clearTimeout(infoIn);
+  if(has(n)&&n!==focused&&n!==skip&&(!now||now==='info')) infoIn=setTimeout(()=>info(n),280);
+}
+$('info').firstChild.onclick=()=>home();
+
+/* ── 소리 ── */
+let ac,master,playing=-1,timer,step=0,next=0,beat=0,muted=false; const tape=new Audio(); tape.loop=true; let tapeUrl='';
+function audio(){ if(!ac){ac=new AudioContext();master=ac.createGain();master.gain.value=muted?0:.5;const k=ac.createDynamicsCompressor();master.connect(k).connect(ac.destination);} ac.resume(); }
+const hz=n=>440*2**((n-69)/12);
+function tone(f,t,d,type,vol,cut=4000,slide){const o=ac.createOscillator(),g=ac.createGain(),l=ac.createBiquadFilter();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d*.5);l.frequency.value=cut;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(.02,d/4));g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(l).connect(g).connect(bus||master);o.start(t);o.stop(t+d+.02);}
+let hiss,bus;
+function hat(t,d,vol,f){ if(!hiss){hiss=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const a=hiss.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;} const s=ac.createBufferSource(),g=ac.createGain(),h=ac.createBiquadFilter();h.type='highpass';h.frequency.value=f;s.buffer=hiss;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(h).connect(g).connect(bus);s.start(t,Math.random()*.5,d+.02);}
+const kick=t=>tone(150,t,.35,'sine',.9,900,42), PENTA=[0,3,5,7,10,12,15];
+function bar16(T,i,t){ // 임시 사운드: 판마다 다른 패턴
+  const s=i%16, bar=(i>>4)%4, r=T.root+[0,-4,3,-2][bar], six=60/T.bpm/4, k=T.kind;
+  const lead=(o,ty,v,d=.25)=>tone(hz(r+o+PENTA[(i*5+bar*3)%7]),t,d,ty,v,2600);
+  if(k==='house'){ if(s%4===0)kick(t); if(s%4===2)hat(t,.06,.22,7000); if(s%8===4)hat(t,.15,.3,1800); if([0,3,6,10,13].includes(s))[12,15,19].forEach(n=>tone(hz(r+n),t,.22,'sawtooth',.07,1500)); if(s%4===2)tone(hz(r-12),t,.2,'square',.16,500); }
+  if(k==='slow'){ if(s===0||s===10)kick(t); if(s===4||s===12)hat(t,.2,.28,1500); if(s%2===0)hat(t,.04,.1,8000); if(s===0)[0,3,7,10].forEach(n=>tone(hz(r+12+n),t,six*15,'triangle',.1,1200)); if(s%3===0)lead(24,'sine',.12,.6); }
+  if(k==='drone'){ if(s===0)[0,7,12,19].forEach(n=>tone(hz(T.root+n),t,six*22,'sine',.13)); if(s===0&&bar%2===0)[1,2.76,5.4].forEach((m,j)=>tone(330*m,t,5/(j+1),'sine',.12/(j+1))); if(s===8)lead(12,'triangle',.08,2.5); }
+  if(k==='wave'){ if(s%8===0)kick(t); if(s%8===4)hat(t,.18,.32,1400); if(s%2===0)tone(hz(r-12+(s%4?12:0)),t,.18,'sawtooth',.16,700); if(s%8===0)[12,15,19].forEach(n=>tone(hz(r+n),t,six*7,'sawtooth',.045,900)); if(s%6===0)lead(24,'square',.045); }
+  if(k==='toy'){ if(s%4===0)kick(t); if(s%2)hat(t,.03,.14,9000); lead(12,'square',.05,.1); if(s%4===2)lead(24,'triangle',.12,.15); }
+  if(k==='bass'){ if([0,3,8,11].includes(s))kick(t); if(s===4||s===12)hat(t,.16,.4,1200); hat(t,.03,.1,8000); if([0,3,6,11,14].includes(s))tone(hz(r-12),t,.3,'sawtooth',.34,420,hz(r-14)); if(s%8===6)lead(24,'sawtooth',.06,.15); }
+}
+function tick(){ const T=TRACKS[playing]; if(!T) return; while(next<ac.currentTime+(document.hidden?2.5:.18)){ bar16(T,step,next); next+=60/T.bpm/4; step++; } }
+/* 유튜브 */
+let yt,ytApi,ytPaused=false,ytTurn=0;
+const ytIds=T=>[T?.yt].flat().map(u=>/(?:youtu\.be\/|[?&]v=|embed\/|shorts\/|live\/)([\w-]{11})/.exec(u||'')?.[1]).filter(Boolean);
+function loadYt(){ return ytApi??=new Promise((ok,no)=>{
+  if(location.protocol==='file:') return no(Error('file'));             // 파일을 더블클릭해서 열면 유튜브가 재생을 막아요
+  const late=setTimeout(()=>no(Error('slow')),9000); window.onYouTubeIframeAPIReady=()=>{clearTimeout(late);ok(window.YT);};
+  document.head.append(el('script',{src:'https://www.youtube.com/iframe_api',onerror:()=>no(Error('blocked'))}));
+}); }
+function ytClear(){ ytTurn++; ytPaused=false; try{yt?.destroy();}catch{} yt=null; $('yt').lastChild.replaceChildren(); }
+function ytFail(why){ ytClear(); $('yt').hidden=true; synth(); say(why==='file'?'유튜브 노래는 웹 주소로 열었을 때만 나와요. 지금은 임시 사운드예요.':`유튜브를 재생할 수 없어서 임시 사운드가 나와요. (${why})`); }
+// 곡마다 플레이어를 새로 만들어요. 안 되면 한 번 더 해 보고, 그래도 안 되면 다음 링크로 넘어가요
+async function playYt(ids,n=0){
+  ytClear(); const turn=ytTurn, T=TRACKS[playing], id=ids[n>>1];
+  $('yt').hidden=false; $('yt').firstChild.textContent=(T.by?T.by+' - ':'')+T.title;
+  let YT; try{ YT=await loadYt(); }catch(e){ if(e.message==='slow') ytApi=null; if(turn===ytTurn) ytFail(e.message); return; }
+  if(turn!==ytTurn) return;
+  const fail=why=>{ if(turn!==ytTurn) return; console.warn('youtube',id,why); n+1<ids.length*2?playYt(ids,n+1):ytFail(why); };
+  const slot=el('div'); $('yt').lastChild.append(slot); let alive=setTimeout(()=>fail('응답 없음'),8000);
+  const p=yt=new YT.Player(slot,{width:'100%',height:'100%',videoId:id,playerVars:{autoplay:1,playsinline:1,rel:0,origin:location.origin,...(muted&&{mute:1})},events:{
+    onReady:()=>{ clearTimeout(alive); if(turn!==ytTurn) return; if(muted) p.mute(); p.playVideo(); },
+    onStateChange:e=>{ if(turn!==ytTurn) return; ytPaused=e.data===2||e.data===5; if(e.data===0){p.seekTo(0);p.playVideo();} },
+    onError:e=>{ clearTimeout(alive); fail('오류 '+e.data); }}});
+}
+function synth(){ bus=ac.createGain(); bus.connect(master); next=ac.currentTime+.35; timer=setInterval(tick,50); }
+function stop(){ clearInterval(timer); $('yt').hidden=true; ytClear(); if(bus){const b=bus;b.gain.setTargetAtTime(0,ac.currentTime,.05);setTimeout(()=>b.disconnect(),500);bus=null;} tape.pause(); playing=-1; paintMusic(); }
+function play(i){
+  audio(); const same=i===playing; if(playing>=0) stop(); if(same) return;
+  playing=i; step=0; const src=i===99?tapeUrl:TRACKS[i].file;
+  const t=new THREE.CanvasTexture(covers[i]||covers[0]); t.colorSpace=THREE.SRGBColorSpace; label.material.map=t; label.material.needsUpdate=true; disc.userData.g.visible=true;
+  sfx('needle');
+  if(src){ tape.src=src; tape.muted=muted; tape.play().catch(()=>{stop();say('이 음악 파일은 재생할 수 없어요.');}); }
+  else if(i!==99&&ytIds(TRACKS[i]).length) playYt(ytIds(TRACKS[i]));
+  else synth();
+  paintMusic();
+}
+/* 물건 소리 */
+const clips={}; async function loadClip(k){
+  if(!SOUNDS[k]) return null;
+  try{ if(location.protocol==='file:') throw 0; const r=await fetch(SOUNDS[k]); if(!r.ok) throw 0; return await new OfflineAudioContext(1,1,44100).decodeAudioData(await r.arrayBuffer()); }
+  catch{ const a=new Audio(SOUNDS[k]); a.preload='auto'; a.preservesPitch=false; return a; }                 // 파일을 바로 열었을 때는 이쪽으로 재생
+}
+for(const k in SOUNDS) clips[k]=loadClip(k);
+let lastClip=['',-1e9]; async function sfx(k,rate=1,force){
+  if(muted&&!force) return; const now=performance.now(); if(SOUNDS[k]===lastClip[0]&&now-lastClip[1]<120) return; lastClip=[SOUNDS[k],now]; audio(); const c=await clips[k]; if(!c) return; rate*=.97+Math.random()*.06;     // 매번 조금씩 다르게
+  if(c instanceof AudioBuffer){ const s=ac.createBufferSource(), g=ac.createGain(); s.buffer=c; s.playbackRate.value=rate; g.gain.value=SOUND_VOLUME*2; s.connect(g).connect(master); s.start(); }
+  else{ c.currentTime=0; c.playbackRate=rate; c.volume=SOUND_VOLUME; c.play().catch(()=>{}); }
+}
+function sound(){ audio(); if(!muted) sfx('speaker',.9,true); muted=!muted; tape.muted=vid.muted=muted; try{muted?yt?.mute?.():yt?.unMute?.();}catch{} master.gain.setTargetAtTime(muted?0:.5,ac.currentTime+(muted?.3:0),.03); if(!muted) sfx('speaker',1.05); }
+let ytResume=false; document.addEventListener('visibilitychange',()=>{ if(document.hidden){ if(bus) tick(); ytResume=!$('yt').hidden&&!ytPaused; } else if(ytResume){ ytResume=false; const go=()=>{ if(ytPaused&&!$('yt').hidden) try{yt?.playVideo();}catch{} }; setTimeout(go,200); setTimeout(go,1200); } });   // 다른 탭으로 가도 계속 나와요. 폰에서는 유튜브가 스스로 멈춰서, 돌아오면 이어서 틀어요
+
+/* ── 패널 ── */
+function openPanel(key,...kids){
+  const d=PANEL[key]; $('panel').className=key; $('panel').setAttribute('aria-label',d.title);
+  $('panel').replaceChildren(el('div',{id:'head'},el('button',{textContent:'X',ariaLabel:'닫기',onclick:home}),el('b',{textContent:d.title}),el('p',{textContent:d.text,hidden:!d.text.trim()})),...kids); $('panel').hidden=false; $('panel').scrollTop=0; $('say').hidden=$('info').hidden=true; size(); }
+function closePanel(){ $('panel').hidden=true; size(); }
+let sayT; function say(t){ $('say').textContent=t; $('say').hidden=false; $('info').hidden=true; clearTimeout(sayT); sayT=setTimeout(()=>$('say').hidden=true,4500); }
+
+$('yt').children[1].onclick=()=>stop();
+function openMusic(){
+  loadYt().catch(()=>{});                                              // 미리 받아 둬야 누르자마자 나와요
+  const list=el('div',{className:'lps',id:'lps'});
+  TRACKS.forEach((T,i)=>{ const im=el('img',{alt:'',src:covers[i].toDataURL('image/jpeg',.8)}), b=el('button',{className:'card',onclick:()=>play(i)},im,(T.by?T.by+' - ':'')+T.title); b.dataset.i=i; list.append(b); });
+  const f=el('input',{type:'file',accept:'audio/*',onchange:()=>{ if(!f.files[0])return; if(tapeUrl)URL.revokeObjectURL(tapeUrl); tapeUrl=URL.createObjectURL(f.files[0]); if(playing===99)stop(); play(99); }});
+  const kids=[el('div',{className:'row',id:'mrow'},el('label',{className:'btn'},'내 음악 틀기',f),el('button',{className:'btn',id:'stop',textContent:'STOP',onclick:stop}))];
+  if(TRACKS.some(t=>!t.file)) kids.push(el('p',{className:'note'}));
+  openPanel('turntable',list,...kids); paintMusic();
+}
+function paintMusic(){ document.querySelectorAll('#lps button').forEach(b=>b.classList.toggle('on',+b.dataset.i===playing)); if($('stop'))$('stop').hidden=playing<0; }
+function plate({title:t,color}){ // 이미지가 없을 때 쓰는 화면
+  const c=el('canvas',{width:640,height:360}),x=c.getContext('2d'); x.fillStyle=color||'#19b98a'; x.fillRect(0,0,640,360);
+  x.fillStyle='#04241a'; x.textAlign='center'; x.textBaseline='middle'; let s=64; do{x.font=`700 ${s}px Archivo,"Gothic A1",sans-serif`;s-=4;}while(x.measureText(t).width>560&&s>16); x.fillText(t,320,180); return c;
+}
+const vid=el('video',{loop:true,playsInline:true,crossOrigin:'anonymous'}); let shown=-1;
+const screen=new THREE.Mesh(new THREE.PlaneGeometry(1.385,1.19),new THREE.MeshBasicMaterial({color:0xffffff}));
+screen.position.set(-7.651,4.5125,.095); screen.rotation.y=.3037; screen.visible=false; screen.userData.spot='screen'; scene.add(screen);
+SPOT.screen={go:()=>{ const w=WORKS[shown]; if(now!=='computer') go('computer'); else if(w?.video&&!w.link) togglePlay(); else if(w?.images&&!w.link) flip(1); else if(w?.link) el('a',{href:w.link,target:'_blank',rel:'noopener'}).click(); }};
+function onScreen(src,w,h,bg='#000'){ // 화면 비율에 맞춰 여백을 두고 넣기
+  const c=el('canvas',{width:1024,height:876}),x=c.getContext('2d'),k=Math.min(1024/w,876/h),t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace;
+  const draw=()=>{x.fillStyle=bg;x.fillRect(0,0,1024,876);x.imageSmoothingQuality='high';x.drawImage(src,(1024-w*k)/2,(876-h*k)/2,w*k,h*k);t.needsUpdate=true;}; draw();
+  screen.material.map?.dispose(); screen.material.map=t; screen.material.needsUpdate=true; screen.visible=true; screen.userData.draw=src===vid?draw:null;
+}
+let page=0;
+function picture(src){ // 이미지 한 장을 화면에 띄우기
+  const i=shown, n=page, w=WORKS[i], none=()=>{ if(shown!==i||page!==n) return; const c=plate(w); onScreen(c,c.width,c.height); }; if(!src) return none();
+  const im=new Image(); im.onload=()=>shown===i&&page===n&&onScreen(im,im.naturalWidth,im.naturalHeight,w.bg); im.onerror=none; im.src=src;
+}
+/* 여러 장짜리 작품 넘기기. 아래 화살표, 컴퓨터 화면 누르기, 키보드 ← → */
+function flip(d){ const a=WORKS[shown]?.images; if(!a) return; page=(page+d+a.length)%a.length; picture(a[page]); paintPager(); sfx('work'); }
+function paintPager(){ const n=WORKS[shown]?.images?.length; if(n) $('pager').children[1].textContent=`${page+1} / ${n}`; }
+const paging=()=>!!WORKS[shown]?.images&&!$('panel').hidden&&$('panel').className==='computer';
+$('pager').children[0].onclick=()=>flip(-1); $('pager').children[2].onclick=()=>flip(1);
+function show(i){
+  const w=WORKS[i]; shown=i; vid.pause(); paintWorks(); sfx('work');
+  const still=()=>picture(w.images?.[0]||w.image);
+  if(location.protocol==='file:'&&(w.image||w.video)){ const c=plate(w); onScreen(c,c.width,c.height); return say('더블클릭으로 연 상태라 화면에 못 띄워요. Live Server나 배포한 주소로 열어 주세요.'); }
+  page=0; if(w.images){ paintPager(); w.images.forEach(u=>{ new Image().src=u; }); }
+  if(!w.video) return still();
+  if(playing>=0) stop();
+  vid.onloadeddata=()=>{ if(shown===i) onScreen(vid,vid.videoWidth,vid.videoHeight); }; vid.onerror=()=>shown===i&&still();
+  vid.src=w.video; vid.muted=muted; vid.play().catch(()=>{});
+}
+/* 컴퓨터 켜지는 화면: 까만 화면 → 흰 줄이 번쩍 → 지지직 → hello */
+const tube=new THREE.Mesh(screen.geometry,new THREE.MeshBasicMaterial({transparent:true,depthWrite:false})); tube.position.copy(screen.position); tube.position.z+=.006; tube.rotation.copy(screen.rotation); tube.visible=false; tube.raycast=()=>{}; scene.add(tube);
+const TUBE=el('canvas',{width:192,height:165}), tg=TUBE.getContext('2d'), snow=tg.createImageData(192,165); let bootT=-1;
+tube.material.map=new THREE.CanvasTexture(TUBE); tube.material.map.colorSpace=THREE.SRGBColorSpace;
+function bootUp(){ if(calm||shown>=0) return; bootT=0; tube.visible=true; drawBoot(0); }
+function drawBoot(dt){
+  if(bootT<0) return; bootT+=dt; const t=bootT, W=192, H=165; if(t>1.45||shown>=0){ bootT=-1; tube.visible=false; return; }
+  const k=(a,b)=>clamp((t-a)/(b-a),0,1);
+  tg.clearRect(0,0,W,H); tg.globalAlpha=1;
+  if(t<.5){ tg.fillStyle='#040604'; tg.fillRect(0,0,W,H);                                    // 꺼진 화면
+    if(t>.1){ const w=W*k(.1,.2), y=1.5+(H/2-1.5)*k(.24,.44)**3; tg.fillStyle='#e8fff0'; tg.shadowColor='#7dffb0'; tg.shadowBlur=14; tg.fillRect((W-w)/2,H/2-y,w,y*2); tg.shadowBlur=0; } }
+  else{ const a=1-k(.62,1.05), d=snow.data;                                                   // 지지직
+    for(let y=0;y<H;y++){ const row=Math.random()<.08?70:0; for(let x=0;x<W;x+=2){ const v=Math.random()*200+row, i=(y*W+x)*4; for(const j of [i,i+4]){ d[j]=v*.8; d[j+1]=v; d[j+2]=v*.86; d[j+3]=255*Math.min(1,a*(.75+Math.random()*.4)); } } }
+    tg.putImageData(snow,0,0);
+    const f=(1-k(1,1.45)); tg.fillStyle=`rgba(4,8,5,${(.2*f*Math.random()).toFixed(3)})`; tg.fillRect(0,0,W,H);      // 깜빡임
+    const y=((t*1.6)%1)*(H+40)-40; tg.fillStyle=`rgba(220,255,232,${(.28*f).toFixed(3)})`; tg.fillRect(0,y,W,26); }      // 위에서 아래로 훑는 줄
+  tube.material.map.needsUpdate=true;
+}
+/* 영상 재생 바. 컴퓨터 화면을 눌러도 재생/일시정지돼요 (link가 있는 작품은 링크가 열려요) */
+const [pBtn,pBar,pTime]=$('player').children, clockText=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`; let pState='';
+function togglePlay(){ vid.paused?vid.play().catch(()=>{}):vid.pause(); }
+pBtn.onclick=togglePlay; pBar.oninput=()=>{ if(vid.duration) vid.currentTime=Math.min(pBar.value*vid.duration,vid.duration-.05); };
+function paintPlayer(){
+  if($('pager').hidden===paging()) $('pager').hidden=!paging();
+  const on=shown>=0&&!!WORKS[shown]?.video&&!$('panel').hidden&&$('panel').className==='computer'&&!!vid.duration; if($('player').hidden===on) $('player').hidden=!on; if(!on) return;
+  const p=vid.currentTime/vid.duration; pBar.value=p; pBar.style.setProperty('--p',(p*100).toFixed(2)+'%');
+  const st=vid.paused+clockText(vid.currentTime); if(st===pState) return; pState=st;
+  pTime.textContent=clockText(vid.currentTime)+' / '+clockText(vid.duration); pBar.setAttribute('aria-valuetext',pTime.textContent);
+  pBtn.setAttribute('aria-label',vid.paused?'재생':'일시정지'); pBtn.querySelector('path').setAttribute('d',vid.paused?'M2 0 13 7 2 14z':'M1 0h4v14H1zM9 0h4v14H9z');
+}
+function screenOff(){ bootT=-1; tube.visible=false; shown=-1; vid.pause(); screen.visible=false; screen.userData.draw=null; }
+function paintWorks(){ document.querySelectorAll('.works .card').forEach((b,i)=>b.classList.toggle('on',i===shown)); }
+function openWorks(){
+  const list=el('div',{className:'works'},...WORKS.map((w,i)=>{ const im=el('img',{alt:''}), alt=()=>{im.onerror=null;im.src=plate(w).toDataURL();}; im.onerror=alt; w.image?im.src=w.image:alt(); return el('button',{className:'card',onclick:()=>show(i)},im,w.title); }));
+  openPanel('computer',list); paintWorks();
+}
+let li=-1, opened=0;
+const nextLine=()=>LINES[li=(li+1)%LINES.length];
+function talk(){ groove=1; grooveT=0; if(performance.now()-opened>60) $('info').querySelector('p').textContent=nextLine(); sfx('character',.94+li*.05); }
+/* 샌드백 그림자: PC에서만 실시간으로 따라와요 (폰은 벽에 구워둔 그림자). BAG_SHADOW를 false로 하면 PC도 구운 그림자를 써요 */
+const BAG_SHADOW=true;
+let bagDirty=false, bagCast=null;
+const BAG_LIGHTS=[ // 샌드백 그림자를 만드는 조명 3개: 위치, 빛 색, 그림자 번짐, 시야각
+  {p:[-12.414,10.103,15.397],c:[1,.943,.943],soft:.06,fov:98},
+  {p:[-13.253,2.837,10.832],c:[.47,.145,.0085],soft:1.74,fov:62},
+  {p:[-6.372,12.076,24.191],c:[1,.353,0],soft:.1,fov:112},
+];
+function castBag(){
+  bagDirty=false; if(!bagCast) return; const {rig,scene:sc,cams,maps}=bagCast; rig.rotation.copy(bagRig.rotation); rig.scale.copy(bagRig.scale);
+  const c=renderer.getClearColor(new THREE.Color()), a=renderer.getClearAlpha(); renderer.setClearColor(0,0);
+  cams.forEach((cam,i)=>{ renderer.setRenderTarget(maps[i]); renderer.render(sc,cam); }); renderer.setRenderTarget(null); renderer.setClearColor(c,a);
+}
+async function bagShadow(){
+  if(!BAG_SHADOW||calm||location.protocol==='file:'||innerWidth<=700||!matchMedia('(pointer:fine)').matches||!bagRig) return;
+  const tex=async(u,srgb)=>{ const r=await fetch(u); if(!r.ok) throw Error(u); const t=new THREE.Texture(await createImageBitmap(await r.blob(),{colorSpaceConversion:'none'})); if(srgb) t.colorSpace=THREE.SRGBColorSpace; t.flipY=false; t.channel=1; t.generateMipmaps=false; t.minFilter=THREE.LinearFilter; t.needsUpdate=true; renderer.initTexture(t); return t; };
+  const [base,lights]=await Promise.all([tex('lightmap-bag.webp',true),tex('lightmap-lights.webp')]);
+  const sc=new THREE.Scene(), rig=bagRig.clone(true); sc.add(rig);
+  sc.overrideMaterial=new THREE.ShaderMaterial({side:THREE.DoubleSide,vertexShader:'varying vec3 w;void main(){vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',fragmentShader:'varying vec3 w;void main(){gl_FragColor=vec4(1./distance(w,cameraPosition),0.,0.,1.);}'});
+  const mid=new THREE.Vector3(-12.9,6.6,21.8), cams=BAG_LIGHTS.map(l=>{ const c=new THREE.PerspectiveCamera(l.fov,1,.3,40); c.position.set(...l.p); c.lookAt(mid); c.updateMatrixWorld(); return c; });
+  const maps=cams.map(()=>new THREE.WebGLRenderTarget(1024,1024,{type:THREE.HalfFloatType,format:THREE.RGBAFormat,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}));
+  bagCast={rig,scene:sc,cams,maps};
+  const u={bagC:{value:lights},bagMax:{value:new THREE.Vector3(0.8710,1.3693,3.8178)}};
+  BAG_LIGHTS.forEach((l,i)=>{ u['bagS'+i]={value:maps[i].texture}; u['bagM'+i]={value:new THREE.Matrix4().multiplyMatrices(cams[i].projectionMatrix,cams[i].matrixWorldInverse)}; });
+  const f=(x)=>x.toFixed(4), v3=a=>`vec3(${a.map(f).join(',')})`;
+  for(const n of ['wall_s','wall_w','floor']) for(const m of obj[n]?.userData.mats||[]){
+    m.lightMap=base; m.onBeforeCompile=s=>{ Object.assign(s.uniforms,u);
+      s.vertexShader=s.vertexShader.replace('void main() {','varying vec3 bagW;\nvoid main() {').replace('#include <project_vertex>','#include <project_vertex>\nbagW=(modelMatrix*vec4(transformed,1.)).xyz;');
+      s.fragmentShader=s.fragmentShader.replace('void main() {',`varying vec3 bagW; uniform sampler2D bagC,bagS0,bagS1,bagS2; uniform vec3 bagMax; uniform mat4 bagM0,bagM1,bagM2;
+float bagHide(sampler2D t,mat4 M,vec3 L,float mid,float soft,float zoom){
+  vec4 p=M*vec4(bagW,1.); if(p.w<.3) return 0.; vec2 q=p.xy/p.w*.5+.5; float d=distance(bagW,L), R=max(.03,soft<.2?soft:soft*(d-mid)/mid)/p.w*zoom*.5;
+  if(any(lessThan(q,vec2(-R)))||any(greaterThan(q,vec2(1.+R)))) return 0.;
+  float s=0., a=6.2832*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+  for(int i=0;i<20;i++){ float k=sqrt((float(i)+.5)/20.)*R; a+=2.39996; vec2 z=q+k*vec2(cos(a),sin(a)); if(z.x<0.||z.y<0.||z.x>1.||z.y>1.) continue; float n=texture2D(t,z).r; s+=n>1./(d-.12)?1.:0.; }
+  return s/20.; }
+void main() {`).replace('reflectedLight.indirectDiffuse *= diffuseColor.rgb;',`vec3 bagK=texture2D(bagC,vLightMapUv).rgb; bagK*=bagK*bagMax; vec3 bagD=vec3(0.);
+${BAG_LIGHTS.map((l,i)=>`if(bagK[${i}]>.004) bagD+=${v3(l.c)}*bagK[${i}]*bagHide(bagS${i},bagM${i},${v3(l.p)},${f(mid.distanceTo(cams[i].position))},${f(l.soft)},${f(1/Math.tan(l.fov*RAD/2))});`).join('\n')}
+reflectedLight.indirectDiffuse=max(reflectedLight.indirectDiffuse-bagD,vec3(.05)); reflectedLight.indirectDiffuse *= diffuseColor.rgb;`); };
+    m.customProgramCacheKey=()=>'bag'; m.needsUpdate=true; }
+  bagDirty=true;
+}
+/* UFO: 누를 때마다 제자리에서 한 바퀴씩 (스피커 위는 팽이처럼, 벽에 붙은 건 바퀴처럼). UFO_TURNS는 바퀴 수 */
+const UFO_TURNS=1;
+const UFO_DIR={ufo:1,ufo2:1,ufo3:-1};   // 도는 방향: 스피커 위, 벽 위쪽, 벽 아래쪽 (1이나 -1. 부호를 바꾸면 반대로 돌아요)
+const ufos={ufo:'y',ufo2:'z',ufo3:'z'}, orbit={};
+function whirl(n){ const s=orbit[n]??={a:0,b:0,t:1}; s.a=obj[n].rotation[ufos[n]]; s.b+=Math.PI*2*UFO_TURNS*UFO_DIR[n]; s.t=0; sfx(n); }
+/* 샌드백: 왼손 오른손 번갈아 때려요. 맞으면 움푹 찌그러지고, 벽에 부딪혀 튕기면서 크게 흔들려요. PUNCH가 클수록 세게 흔들려요 */
+const PUNCH=1.5;
+let bagRig; const bag={x:0,z:0,y:0,s:0,vx:0,vz:0,vy:0,vs:0,side:1};
+function punch(){ const d=bag.side*=-1; sfx(d<0?'supreme':'supreme2'); if(calm) return; const r=()=>PUNCH*(.85+Math.random()*.3);
+  bag.vz=clamp(bag.vz+d*.85*r(),-1.6,1.6); bag.vx=clamp(bag.vx-.8*r(),-1.6,1.6); bag.vy=clamp(bag.vy+d*1.5*r(),-3,3); bag.vs=2.6*Math.min(1.4,r()); }
+function swing(dt){
+  if(!bagRig||!(Math.abs(bag.x)+Math.abs(bag.z)+Math.abs(bag.y)+Math.abs(bag.s)+Math.abs(bag.vx)+Math.abs(bag.vz)+Math.abs(bag.vy)+Math.abs(bag.vs)>1e-4)) return;
+  for(let n=Math.ceil(dt/.008),h=dt/n;n>0;n--){
+    for(const [k,w,c] of [['x',2.7,.5],['z',2.7,.42],['y',3.6,1],['s',22,9]]){ const v='v'+k; bag[v]+=(-w*w*bag[k]-c*bag[v])*h; bag[k]+=bag[v]*h; }
+    if(bag.x<-.042){ bag.x=-.042; bag.vx=Math.abs(bag.vx)*.78; }                      // 뒷벽에 닿으면 튕기기
+    if(bag.z<-.18){ bag.z=-.18; bag.vz=Math.abs(bag.vz)*.78; }                        // 옆벽
+    if(bag.z>.36){ bag.z=.36; bag.vz=-Math.abs(bag.vz)*.4; }                                             // 액자는 안 치게
+  }
+  bagDirty=true; bagRig.rotation.set(bag.x,bag.y,bag.z); bagRig.scale.set(1+bag.s*.55,1-bag.s*.3,1+bag.s*.55);
+}
+const turn={boxface:{a:0,b:0,t:1},boxface2:{a:0,b:0,t:1}}; function spin(n,d){ const s=turn[n]; s.a=obj[n].rotation.y; s.b+=d*Math.PI/2; s.t=0; sfx(n); }
+
+/* ── 방명록 ── */
+const shared=!!(SUPABASE_URL&&SUPABASE_KEY), KEY='room-guestbook', DRAFT='room-guestbook-draft'; let notes=[];
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}, save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+const api=(q,o={})=>fetch(SUPABASE_URL+'/rest/v1/guestbook'+q,{...o,headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json',...o.headers}}).then(r=>{if(!r.ok)throw Error(r.status);return r;});
+async function loadNotes(){ try{ notes=shared?await(await api('?select=name,message,created_at&order=created_at.desc&limit=100')).json():read(KEY,[]); }catch(e){console.error(e);} stick(); paintNotes(); }
+function openBook(){
+  const d=read(DRAFT,{n:'',m:''});
+  const n=el('input',{type:'text',id:'gname',maxLength:20,placeholder:'이름 or 닉네임..',value:d.n,autocomplete:'off'}), m=el('input',{type:'text',id:'gmsg',maxLength:200,placeholder:'메시지..',value:d.m,autocomplete:'off'});
+  n.setAttribute('aria-label','이름'); m.setAttribute('aria-label','남길 말');
+  n.oninput=m.oninput=()=>save(DRAFT,{n:n.value,m:m.value});
+  const st=el('p',{className:'note',role:'status'}), b=el('button',{className:'btn',textContent:'붙이기'});
+  const f=el('form',{id:'write'},n,m,b,st);
+  f.onsubmit=async e=>{ e.preventDefault(); const message=m.value.trim(), name=n.value.trim()||'익명'; if(!message){st.textContent='ㅠㅠ';m.focus();return;}
+    b.disabled=true;
+    try{ const row={name,message}; if(shared) await api('',{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify(row)});
+      notes.unshift({...row,created_at:new Date().toISOString()}); if(!shared&&!save(KEY,notes.slice(0,100))) throw Error('storage');
+      m.value=''; save(DRAFT,{n:n.value,m:''}); st.textContent='벽에 붙었어요.'; stick(); paintNotes(); $('msgs').scrollTop=0; sfx('paste');
+    }catch(err){ console.error(err); st.textContent='저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.'; }
+    b.disabled=false; };
+  if(!shared) st.textContent='아직 임시 저장이라 이 브라우저에서만 보여요.';
+  openPanel('book',el('div',{id:'msgs'}),f); paintNotes();
+}
+const when=s=>{ const d=new Date(s), z=v=>String(v).padStart(2,'0'); return isNaN(d)?'':`${d.getFullYear()}. ${z(d.getMonth()+1)}. ${z(d.getDate())}. ${z(d.getHours())}:${z(d.getMinutes())}`; };
+function paintNotes(){ $('msgs')?.replaceChildren(...notes.length?notes.map(x=>el('div',{className:'msg'},el('span',{},el('b',{textContent:x.name}),' : '+x.message),el('time',{textContent:when(x.created_at)}))):[el('p',{className:'empty',textContent:'아직 아무도 안 왔다 갔어요. 첫 줄을 남겨 주세요.'})]); }
+const wall=new THREE.Group(); wall.name=wall.userData.spot='notes'; scene.add(wall);
+const fontReady=(f,t)=>Promise.race([document.fonts.load(f,t),new Promise(r=>setTimeout(r,2500))]).catch(()=>{});
+// 족자(gojin.jpg)에서 글씨가 없는 위아래 부분을 잘라 종이로 써요. 메모마다 다른 자리라 무늬가 조금씩 달라요
+let paper; function paperImage(){ if(!paper) obj.scroll?.traverse(o=>{ paper??=o.userData.mats?.find(m=>m.map?.image)?.map.image; }); return paper; }
+// 메모가 붙은 자리의 벽 빛을 그대로 받게 해요
+function onWall(m){
+  m.updateMatrixWorld(); const P=m.geometry.attributes.position, uv=new Float32Array(P.count*2), walls=Object.keys(obj).filter(n=>/^wall/.test(n)).map(n=>obj[n]), r=new THREE.Raycaster(), X=new THREE.Vector3(1,0,0); let last=[0,0];
+  for(let i=0;i<P.count;i++){ const p=new THREE.Vector3().fromBufferAttribute(P,i).applyMatrix4(m.matrixWorld); p.x-=.5; r.set(p,X); const hit=r.intersectObjects(walls,true).find(h=>h.uv1); if(hit) last=[hit.uv1.x,hit.uv1.y]; uv.set(last,i*2); }
+  m.geometry.setAttribute('uv1',new THREE.BufferAttribute(uv,2));
+}
+async function stick(){
+  const all=notes.slice(0,15).map(x=>x.message+x.name).join('')+'…';
+  await Promise.all([fontReady('700 36px "Gothic A1"',all),fontReady('500 25px "Gothic A1"',all),fontReady('700 36px Archivo',all),fontReady('500 25px Archivo',all)]);
+  wall.children.slice().forEach(m=>{m.material.map.dispose();m.material.dispose();wall.remove(m);});
+  notes.slice(0,15).forEach((x,i)=>{
+    const c=el('canvas',{width:256,height:256}),g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,256,256);
+    const p=paperImage(); if(p){ const s=p.height*.34; g.drawImage(p,(p.width-s)*((i*7)%15)/14,i%2?p.height-s:0,s,s,0,0,256,256); }
+    g.fillStyle='#111'; g.font='700 36px Archivo,"Gothic A1",sans-serif'; let y=52,l='';
+    const W=216, wide=s=>g.measureText(s).width>W, rows=[];                      // 단어 단위로 줄바꿈, 너무 긴 단어만 중간에서 끊기
+    for(const w of x.message.trim().split(/\s+/)){ if(l&&wide(l+' '+w)){rows.push(l);l='';} l+=(l?' ':'')+w; while(wide(l)){ let k=l.length; while(k>1&&wide(l.slice(0,k)))k--; rows.push(l.slice(0,k)); l=l.slice(k); } }
+    if(l) rows.push(l); if(rows.length>4){ rows.length=4; rows[3]=rows[3].slice(0,-1)+'…'; }
+    rows.forEach(r=>{ g.fillText(r,20,y); y+=42; });
+    g.fillStyle='#111'; g.font='500 25px "Gothic A1",sans-serif'; g.fillText(x.name,20,234,216);
+    const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8;
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(1.15,1.15),inRoom(new THREE.MeshBasicMaterial({map:t})));
+    m.position.set(1.71,6.9-Math.floor(i/3)*1.0*1.3+(i%2)*.12,5.7+(i%3)*1.35); m.rotation.set(0,-Math.PI/2,0); m.rotateZ(((i*37)%13-6)*.025); wall.add(m); onWall(m);
+  });
+}
+
+/* ── 들어가기 & 매 프레임 ── */
+const clock=new THREE.Clock(), tint=new THREE.Color(), white=new THREE.Color(1,1,1); let T=0;
+function frame(){
+  const dt=Math.min(clock.getDelta(),.05); T+=dt;
+  if(!entered) return loading(dt);
+  const k=1-Math.exp(-dt*speed), phone=innerWidth<=700, open=!$('panel').hidden, low=phone||$('panel').className==='book', sx=open&&!low?-185/innerWidth:0, sy=open&&low?($('panel').offsetHeight+14)/innerHeight/2:0;   // 목록에 안 가리는 쪽으로 화면을 밀어요
+  view.yaw+=(goal.yaw-view.yaw)*k; view.pitch+=(goal.pitch-view.pitch)*k; view.fov+=(goal.fov-view.fov)*k;
+  shift.x=Math.abs(sx-shift.x)<.0005?sx:shift.x+(sx-shift.x)*k; shift.y=Math.abs(sy-shift.y)<.0005?sy:shift.y+(sy-shift.y)*k;
+  camera.rotation.set(view.pitch,view.yaw,0); place();
+  const on=playing>=0&&!ytPaused, bpm=TRACKS[playing]?.bpm||100; beat=on?Math.exp(-((T*bpm/60)%1)*5):beat*.9;
+  screen.userData.draw?.(); drawBoot(dt); paintPlayer();
+  if(disc&&on) disc.rotation.z-=dt*3.5;
+  for(const n of ['speaker','speaker2']) obj[n]?.scale.setScalar(1+(calm||muted?0:beat*.025));
+  swing(dt); if(bagDirty) castBag();
+  for(const n in orbit){ const s=orbit[n]; if(s.t<1){ s.t=calm?1:Math.min(1,s.t+dt/.88); obj[n].rotation[ufos[n]]=s.a+(s.b-s.a)*(s.t<.5?2*s.t*s.t:1-2*(1-s.t)**2); if(s.t===1) obj[n].rotation[ufos[n]]=s.a=s.b=0; } }
+  if(obj.ufo) obj.ufo.position.y=obj.ufo.userData.home.y+(obj.speaker.scale.y-1)*2.71;      // 스피커가 울리면 위에 앉은 UFO도 같이 들썩
+  for(const n in turn) if(obj[n]){ const s=turn[n]; s.t=calm?1:Math.min(1,s.t+dt/.88); obj[n].rotation.y=s.a+(s.b-s.a)*(s.t<.5?2*s.t*s.t:1-2*(1-s.t)**2); relight(obj[n]); }
+  const c=obj.character; if(c){                                          // 누르면 몸이 쭉쭉 늘어나면서 리듬을 타요 (.16 = 늘어나는 정도, .45 = 멈추는 속도)
+    groove=Math.max(0,groove-dt*.45); grooveT+=dt; const g=calm?0:groove*groove*(3-2*groove);
+    const s=calm?0:Math.sin(T*(on?bpm/60*Math.PI:2))*(on?.03:.01)*(1-g)+Math.sin(grooveT*11)*.16*g;
+    c.scale.set(1-s*.7,1+s,1-s*.7); c.position.y=c.userData.home.y+s*3.1; c.rotation.z=Math.sin(grooveT*5.5)*.05*g;
+  }
+  if(disco) tint.setHSL((T*(calm?.02:.09))%1,.9,.62); 
+  for(const m of mats) m.color.copy(m.userData.base).multiply(disco?tint:white);
+  for(const m of wall.children) m.material.color.copy(disco?tint:white).multiplyScalar(1.18);
+  if(hover&&obj[hover]?.userData.mats&&(SPOT[alias(hover)]||has(hover))) for(const m of obj[hover].userData.mats) m.color.multiplyScalar(1.45);
+  renderer.render(scene,camera);
+}
+renderer.setAnimationLoop(frame);
+window.__room={get entered(){return entered},get muted(){return muted},get disco(){return disco},go,play,frame,renderer,camera,obj,view,goal};
+</script>
+</body>
+</html>
