@@ -79,7 +79,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 #yt iframe{display:block;width:100%;height:100%;border:0}
 @media(min-width:701px){#panel:not(.book):not([hidden])~#yt{top:auto;bottom:14px}}   /* 왼쪽에 목록이 열려 있을 땐 안 겹치게 오른쪽 아래로 */
 @media(max-width:700px){#yt{right:12px;top:12px}
-#panel{left:12px;right:12px;top:auto;bottom:12px;width:auto;height:43vh}.lps,.works{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.card{margin-bottom:22px}
+#panel{left:12px;right:12px;top:auto;bottom:12px;width:auto;height:43vh}.lps,.works{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:start}.card{margin-bottom:22px}
 #panel.book{inset:auto 12px 12px;margin:0;width:auto;height:fit-content;max-height:56vh;padding:0 14px 14px}.book #head{margin:0 -14px}.msg{flex-direction:column;padding:13px 14px}.msg time{font-size:12px}#write{grid-template-columns:1fr auto}#write input+input{grid-column:1/-1;grid-row:2}#msgs{margin-bottom:14px}}
 /* 영상 재생 바 */
 #player{position:fixed;z-index:4;left:calc(50% + 185px);bottom:14px;transform:translateX(-50%);width:min(520px,calc(100vw - 412px));height:44px;padding:0 16px 0 2px;background:#000;display:flex;align-items:center;gap:8px}
