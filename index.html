@@ -84,7 +84,7 @@ canvas#c.on{cursor:pointer}
 #yt>div{height:200px}
 #yt iframe{display:block;width:100%;height:100%;border:0}
 @media(min-width:701px){#panel:not(.book):not([hidden])~#yt{top:auto;bottom:14px}}   /* 왼쪽에 목록이 열려 있을 땐 안 겹치게 오른쪽 아래로 */
-@media(max-width:700px){#yt{right:12px;top:12px}
+@media(max-width:700px){#yt{right:44px;top:12px}#yt p{height:0}#yt button{right:auto;left:100%;width:40px;height:40px;font-size:15px}
 #panel{left:12px;right:12px;top:auto;bottom:12px;width:auto;height:43vh}.lps,.works{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:start}.card{margin-bottom:22px}
 #panel.book{inset:auto 12px 12px;margin:0;width:auto;height:fit-content;max-height:56vh;padding:0 14px 14px}.book #head{margin:0 -14px}.msg{flex-direction:column;padding:13px 14px}.msg time{font-size:12px}#write{grid-template-columns:1fr auto}#write input+input{grid-column:1/-1;grid-row:2}#msgs{margin-bottom:14px}}
 /* 영상 재생 바 */
@@ -274,13 +274,13 @@ scene.add(new THREE.AmbientLight(0xffffff,.06*Math.PI));
 for(const [p,c,i] of [
   [[-13.25,2.84,10.83],[.47,.145,.0085],955],   // LP 옆 주황 조명
   [[-7.27,11.28,-.76],[1,.99,.086],36],        // 도라에몽 전등
-  [[-.05,13.3,1],[1,.35,0],122],[[-.05,13.3,22.98],[1,.35,0],65],[[-6.4,12.1,24.2],[1,.35,0],36],
+  [[-.05,13.3,1],[1,.35,0],122],[[-6.4,12.1,24.2],[1,.35,0],36],
   [[-12.4,10.1,15.4],[1,.94,.94],318],         // 가운데 천장 쪽 흰 조명
   [[-15.9,.56,-.68],[1,.35,0],44],             // 외계인 뒤 구석 조명
 ]){ const l=new THREE.PointLight(new THREE.Color(...c),i); l.position.set(...p); scene.add(l); }
 
 /* ── 불러오기 ── */
-let got=0; const TOTAL=4206748;
+let got=0; const TOTAL=4165600;
 async function grab(url){
   if(location.protocol==='file:'){            // 더블클릭으로 연 경우
     await (grab.once ??= new Promise((ok,no)=>document.head.append(el('script',{src:'room-data.js',onload:ok,onerror:no}))));
